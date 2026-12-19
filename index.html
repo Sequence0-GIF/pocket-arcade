@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pocket Arcade</title>
+<meta name="description" content="Quick, beautiful games. No ads, no accounts, works offline.">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--bg:#0b1020;--fg:#eef2ff;--muted:#a9b4d6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{background:radial-gradient(1200px 600px at 20% -10%,#2a1a63 0%,transparent 60%),radial-gradient(900px 500px at 100% 0%,#0e3a58 0%,transparent 55%),var(--bg);
+  min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:980px;margin:0 auto;padding:clamp(24px,6vw,64px) clamp(16px,4vw,32px) 48px}
+header{text-align:center;margin-bottom:clamp(24px,5vw,48px)}
+h1{margin:0;font-size:clamp(38px,9vw,72px);font-weight:900;letter-spacing:-.01em;
+  background:linear-gradient(120deg,#22d3ee,#7c5cff 55%,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:10px 0 0;color:var(--muted);font-size:clamp(16px,2.4vw,20px)}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.pill{font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--muted)}
+.pill.ok{color:#7dffb0;background:rgba(80,255,150,.1)}
+.pill.off{color:#ffd96b;background:rgba(255,217,107,.1)}
+button.pill{border:0;cursor:pointer;font-family:inherit;color:#fff;background:linear-gradient(120deg,#7c5cff,#a259ff)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.card{position:relative;display:flex;flex-direction:column;gap:10px;min-height:210px;padding:22px;border-radius:24px;overflow:hidden;
+  color:#fff;text-decoration:none;isolation:isolate;
+  background:linear-gradient(145deg,var(--c1),var(--c2));box-shadow:0 14px 40px rgba(0,0,0,.35);transition:transform .2s,box-shadow .2s}
+.card::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 80% 15%,rgba(255,255,255,.35),transparent 45%),linear-gradient(to top,rgba(11,16,32,.65),rgba(11,16,32,.05))}
+.card:hover,.card:focus-visible{transform:translateY(-4px) scale(1.01);box-shadow:0 20px 50px rgba(0,0,0,.5);outline:none}
+.card:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.card .ic{font-size:54px;line-height:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.card h2{margin:auto 0 0;font-size:26px;font-weight:800}
+.card p{margin:0;font-size:15px;line-height:1.4;opacity:.92}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span{font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(0,0,0,.28)}
+.best{position:absolute;top:16px;right:16px;font-size:12px;font-weight:800;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.35)}
+.soon{min-height:130px;border:2px dashed rgba(255,255,255,.18);background:transparent;box-shadow:none;color:var(--muted);align-items:center;justify-content:center;text-align:center}
+.soon .ic{font-size:36px}.soon h2{font-size:20px}
+.soon::before{display:none}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:40px;line-height:1.7}
+#iosTip{display:none}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Pocket Arcade</h1>
+    <p>Quick, beautiful games. No ads. No sign-ups. Works offline.</p>
+    <div class="pills">
+      <span class="pill" id="net">Online</span>
+      <span class="pill ok" id="offlineReady" hidden>✓ Ready to play offline</span>
+      <button class="pill" id="install" hidden>⤓ Install app</button>
+    </div>
+  </header>
+
+  <section class="grid" id="grid" aria-label="Games"></section>
+
+  <footer>
+    <div id="iosTip">On iPhone/iPad: tap Share, then “Add to Home Screen” to install.</div>
+    <div>Your scores stay on your device.</div>
+  </footer>
+</main>
+
+<script src="games.js"></script>
+<script>
+(() => {
+  const grid = document.getElementById('grid');
+  const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+  (window.GAMES || []).forEach((g) => {
+    const a = document.createElement('a');
+    a.className = 'card'; a.href = g.path;
+    a.style.setProperty('--c1', g.colors[0]); a.style.setProperty('--c2', g.colors[1]);
+    const best = get('arcade.best.' + g.id);
+    if (best && +best > 0) { const b = document.createElement('div'); b.className = 'best'; b.textContent = '★ Best ' + best; a.appendChild(b); }
+    const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = g.icon; a.appendChild(ic);
+    const h = document.createElement('h2'); h.textContent = g.title; a.appendChild(h);
+    const p = document.createElement('p'); p.textContent = g.tagline; a.appendChild(p);
+    const t = document.createElement('div'); t.className = 'tags';
+    (g.tags || []).forEach((x) => { const s = document.createElement('span'); s.textContent = x; t.appendChild(s); });
+    a.appendChild(t);
+    grid.appendChild(a);
+  });
+  const soon = document.createElement('div');
+  soon.className = 'card soon'; soon.innerHTML = '<div class="ic">✨</div><h2 style="margin:0">More soon</h2>';
+  grid.appendChild(soon);
+
+  /* online / offline badge */
+  const net = document.getElementById('net');
+  const setNet = () => { net.textContent = navigator.onLine ? 'Online' : 'Offline · still works!'; net.className = 'pill ' + (navigator.onLine ? '' : 'off'); };
+  window.addEventListener('online', setNet); window.addEventListener('offline', setNet); setNet();
+
+  /* service worker + offline caching of every listed game */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'cached') document.getElementById('offlineReady').hidden = false;
+    });
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then((reg) => {
+        const urls = (window.GAMES || []).map((g) => new URL(g.path, location.href).href);
+        const sw = reg.active || navigator.serviceWorker.controller;
+        if (sw) sw.postMessage({ type: 'cache', urls });
+      })
+      .catch(() => {});
+  }
+
+  /* install button */
+  let deferred = null;
+  const btn = document.getElementById('install');
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; btn.hidden = false; });
+  btn.addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; btn.hidden = true; });
+  window.addEventListener('appinstalled', () => { btn.hidden = true; });
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone) document.getElementById('iosTip').style.display = 'block';
+})();
+</script>
+</body>
+</html>
